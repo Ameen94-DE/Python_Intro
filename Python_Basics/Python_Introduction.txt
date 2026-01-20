@@ -1,0 +1,376 @@
+================================================================================
+                    PYTHON INTRODUCTION: SYNTAX & VARIABLES
+================================================================================
+
+1. PYTHON BASICS
+================================================================================
+
+Python is a high-level, interpreted programming language known for:
+- Simple and readable syntax
+- Dynamic typing (types determined at runtime)
+- Extensive standard library
+- Cross-platform compatibility
+
+2. PYTHON SYNTAX RULES
+================================================================================
+
+A. Comments
+-----------
+Single-line comment:
+    # This is a comment
+
+Multi-line comment (using triple quotes):
+    """
+    This is a multi-line comment.
+    It can span multiple lines.
+    """
+
+B. Indentation
+--------------
+Python uses indentation to define code blocks (critical for readability):
+
+    if x > 5:
+        print("x is greater than 5")
+        print("This is inside the if block")
+    print("This is outside the if block")
+
+C. Line Continuation
+--------------------
+Break long lines using backslash:
+    total = 1 + 2 + 3 + \
+            4 + 5 + 6
+
+Or use parentheses:
+    total = (1 + 2 + 3 +
+             4 + 5 + 6)
+
+D. Multiple Statements on One Line
+-----------------------------------
+Use semicolon to separate statements:
+    x = 5; y = 10; print(x + y)
+
+E. Case Sensitivity
+-------------------
+Python is case-sensitive:
+    name = "John"
+    Name = "Jane"  # Different variable
+    NAME = "Bob"   # Different variable
+
+3. VARIABLE DEFINITION & NAMING
+================================================================================
+
+A. What is a Variable?
+---------------------
+A variable is a named container that stores a value in memory.
+
+Syntax:
+    variable_name = value
+
+Example:
+    age = 25
+    name = "Alice"
+    height = 5.9
+
+B. Variable Naming Rules
+------------------------
+1. Must start with a letter (a-z, A-Z) or underscore (_)
+2. Can contain letters, numbers, and underscores
+3. Cannot start with a number
+4. Cannot use Python reserved keywords
+5. Case-sensitive
+
+Valid names:
+    name
+    _name
+    name123
+    myFirstName
+    first_name
+    firstName
+
+Invalid names:
+    123name      # Starts with number
+    first-name   # Contains hyphen
+    my name      # Contains space
+    class        # Reserved keyword
+    for          # Reserved keyword
+
+C. Naming Conventions (PEP 8)
+-----------------------------
+- Variables: use lowercase with underscores (snake_case)
+    user_age = 25
+    first_name = "John"
+    total_amount = 1000.50
+
+- Constants: use uppercase with underscores
+    PI = 3.14159
+    MAX_SIZE = 100
+    DATABASE_URL = "localhost:5432"
+
+- Class names: use CamelCase
+    class MyClass:
+        pass
+
+4. DATA TYPES
+================================================================================
+
+A. Primitive Data Types
+-----------------------
+
+1. Integer (int)
+   Whole numbers without decimals:
+    age = 25
+    count = -10
+    binary = 0b1010
+    hexadecimal = 0xFF
+
+2. Float (float)
+   Numbers with decimals:
+    height = 5.9
+    temperature = -3.5
+    pi = 3.14159
+    scientific = 1.5e-4
+
+3. String (str)
+   Text enclosed in quotes:
+    name = "John"
+    city = 'New York'
+    message = """Multi-line
+    string"""
+    empty = ""
+
+4. Boolean (bool)
+   True or False values:
+    is_active = True
+    is_empty = False
+
+5. Special Type - None
+   Represents absence of value:
+    result = None
+    value = None
+
+B. Collection Data Types
+------------------------
+
+1. List (list)
+   Ordered, mutable collection:
+    numbers = [1, 2, 3, 4, 5]
+    mixed = [1, "hello", 3.14, True]
+    empty = []
+
+2. Tuple (tuple)
+   Ordered, immutable collection:
+    coordinates = (10, 20)
+    colors = ("red", "green", "blue")
+    single = (42,)
+
+3. Dictionary (dict)
+   Key-value pairs:
+    person = {"name": "John", "age": 25, "city": "NYC"}
+    empty = {}
+
+4. Set (set)
+   Unordered, unique elements:
+    unique_numbers = {1, 2, 3, 4, 5}
+    letters = {"a", "b", "c"}
+
+5. VARIABLE ASSIGNMENT
+================================================================================
+
+A. Single Assignment
+--------------------
+    x = 10
+
+B. Multiple Assignment
+----------------------
+Same value to multiple variables:
+    x = y = z = 5
+
+Multiple values to multiple variables:
+    a, b, c = 1, 2, 3
+
+C. Unpacking
+------------
+Extract values from sequences:
+    coordinates = (10, 20)
+    x, y = coordinates
+
+    colors = ["red", "green", "blue"]
+    first, second, third = colors
+
+D. Swapping
+-----------
+Exchange variable values:
+    x, y = 10, 20
+    x, y = y, x  # Now x=20, y=10
+
+E. Augmented Assignment (Compound Assignment)
+----------------------------------------------
+    x = 10
+    x += 5      # x = x + 5 (x becomes 15)
+    x -= 3      # x = x - 3 (x becomes 12)
+    x *= 2      # x = x * 2 (x becomes 24)
+    x /= 4      # x = x / 4 (x becomes 6)
+    x //= 2     # x = x // 2 (floor division)
+    x %= 3      # x = x % 3 (modulo)
+    x **= 2     # x = x ** 2 (exponentiation)
+
+6. TYPE CHECKING & CONVERSION
+================================================================================
+
+A. Checking Data Type
+---------------------
+Use type() function:
+    age = 25
+    print(type(age))        # <class 'int'>
+    
+    name = "John"
+    print(type(name))       # <class 'str'>
+    
+    height = 5.9
+    print(type(height))     # <class 'float'>
+
+B. Type Conversion
+------------------
+Convert between data types:
+
+1. To Integer:
+    str_num = "42"
+    num = int(str_num)      # 42
+
+    float_num = 3.14
+    num = int(float_num)    # 3
+
+2. To Float:
+    str_num = "3.14"
+    num = float(str_num)    # 3.14
+
+    int_num = 42
+    num = float(int_num)    # 42.0
+
+3. To String:
+    num = 42
+    str_num = str(num)      # "42"
+
+    bool_val = True
+    str_bool = str(bool_val) # "True"
+
+4. To Boolean:
+    num = 0
+    bool(num)               # False (0 is falsy)
+    
+    num = 42
+    bool(num)               # True (non-zero is truthy)
+    
+    empty = ""
+    bool(empty)             # False (empty string is falsy)
+
+7. SCOPE
+================================================================================
+
+A. Global Scope
+---------------
+Variables accessible throughout the entire program:
+    x = 10  # Global variable
+
+    def func():
+        print(x)  # Accessible here
+
+B. Local Scope
+--------------
+Variables accessible only within a function:
+    def greet():
+        name = "John"  # Local variable
+        print(name)
+
+    # print(name)  # Error: name is not defined outside function
+
+C. Global Keyword
+-----------------
+Modify global variable inside function:
+    x = 10
+
+    def increment():
+        global x
+        x += 1
+
+    increment()
+    print(x)  # 11
+
+8. PRACTICAL EXAMPLES
+================================================================================
+
+Example 1: Basic Variable Declaration
+    # Define variables
+    student_name = "Alice"
+    student_age = 20
+    gpa = 3.85
+    is_active = True
+
+    # Display values
+    print(student_name)
+    print(student_age)
+    print(gpa)
+    print(is_active)
+
+Example 2: Arithmetic with Variables
+    x = 15
+    y = 7
+
+    addition = x + y        # 22
+    subtraction = x - y     # 8
+    multiplication = x * y  # 105
+    division = x / y        # 2.14...
+    floor_division = x // y # 2
+    modulo = x % y          # 1
+    exponent = x ** y       # (very large number)
+
+Example 3: String Variables
+    first_name = "John"
+    last_name = "Doe"
+    full_name = first_name + " " + last_name
+    
+    print(full_name)  # Output: John Doe
+
+Example 4: Collection Variables
+    # List
+    fruits = ["apple", "banana", "orange"]
+    
+    # Dictionary
+    person = {
+        "name": "Bob",
+        "age": 30,
+        "job": "Developer"
+    }
+    
+    # Access elements
+    print(fruits[0])        # apple
+    print(person["name"])   # Bob
+
+9. BEST PRACTICES
+================================================================================
+
+1. Use meaningful variable names
+    ✓ user_age
+    ✗ ua
+
+2. Follow PEP 8 naming conventions
+    ✓ my_variable
+    ✗ myVariable or my-variable
+
+3. Initialize variables before use
+    ✓ count = 0
+    ✗ count += 1 (if count not defined)
+
+4. Use constants for fixed values
+    MAX_ATTEMPTS = 5
+    DEFAULT_TIMEOUT = 30
+
+5. Keep variable scope minimal
+    Use local variables in functions when possible
+
+6. Avoid single-letter variable names (except in loops)
+    ✓ for index in range(10):
+    ✓ user_name = "John"
+    ✗ u = "John"
+
+================================================================================
