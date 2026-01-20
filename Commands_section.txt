@@ -1,0 +1,39 @@
+#Git clone steps
+Step1: Install Git in the Local 
+Goto powershell -> Type below commands
+        winget install --id Git.Git
+        (if asked for Yes/No) Yes
+
+Step2: Restart the System
+
+Step3: Goto terminal- > git --version
+
+Step4: If shows the git version it indicates that git has successfully downloaded
+
+Step5: Setup in Git hub
+Goto Github.com -> signup -> Create repository with name 
+
+Step6: Copy the https path (code section)
+
+Step7: Go to VS Code
+git clone https://github.com/Ameen94-DE/Python_Intro.git
+
+#To create new develop branch
+git checkout -b dev 
+
+#Goto the git directory in local
+cd <path-to-git-directory>
+
+#to shift to dev branch
+git checkout dev
+
+git branch
+
+git status
+
+git add .
+
+git commit -m "Message"
+
+git push origin dev
+
