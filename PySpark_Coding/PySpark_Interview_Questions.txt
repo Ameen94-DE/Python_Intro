@@ -1,0 +1,351 @@
+1. Whats the Difference between RDD, DataFrame & Datasets?
+RDD: Resilient Distributed Dataset
+> An immutable distributed collection of objects. 
+> It allows for low-level transformations and actions on data, providing fine-grained control over data processing. 
+> RDDs are fault-tolerant and can recover from node failures automatically.
+
+import org.apache.spark.{SparkConf, SparkContext}
+
+val conf = new SparkConf().setAppName("RDDExample").setMaster("local")
+val sc = new SparkContext(conf)
+val rdd = sc.parallelize(Seq(1, 2, 3, 4, 5))
+
+val rdd=spark.sparkContext.parallelize([1,2,3,4])
+
+Characteristics:
+> Unstructured data
+> No Schema
+> No Optimization
+> Functional programming (map, filter, reduce)
+
+rdd.map(lambda x: x*2).collect()
+
+DataFrame(df):
+> A DataFrame is a distributed collection of data organized into named columns, similar to a table in a relational database. 
+> DataFrames provide a higher-level API for data manipulation and are optimized for performance using the Catalyst optimizer.
+> They support SQL-like operations and are ideal for structured and semi-structured data.
+
+spark = SparkSession.builder().appName("example").getOrCreate()
+data = [("John", 25), ("Jane", 30), ("Bob", 45)]
+columns=["name", "age"]
+df = spark.createDataFrame(data, columns)
+df.show()
+
+Datasets:
+> A Dataset is a distributed collection of data that combines the benefits of RDDs and DataFrames. 
+> It provides strong typing and compile-time type safety, making it suitable for complex data processing tasks. 
+> Datasets use specialized encoders for serialization, which improves performance.
+> This were written in Scala, Java language
+
+import org.apache.spark.sql.{SparkSession, Encoders}
+
+case class Person(name: String, age: Int)
+
+val spark = SparkSession.builder().appName("example").master("local[*]").getOrCreate()
+val data = Seq(Person("John", 25), Person("Jane", 30), Person("Bob", 45))
+val ds = spark.createDataset(data)(Encoders.product[Person])
+ds.show()
+
+Key Differences
+
+Type Safety
+
+RDD: Not type-safe.
+
+DataFrame: Not type-safe; schema is defined at runtime.
+
+Dataset: Type-safe; provides compile-time type checking.
+
+Performance
+
+RDD: Lower-level optimizations; more control over data.
+
+DataFrame: Optimized for performance with Catalyst optimizer.
+
+Dataset: Faster than DataFrames due to JVM bytecode generation.
+
+Memory Management
+
+RDD: Full control over memory management.
+
+DataFrame: Optimized memory management with Spark SQL optimizer.
+
+Dataset: Supports most available data types and optimized serialization.
+
+Use Cases
+
+RDD: Suitable for low-level data processing and batch jobs.
+
+DataFrame: Ideal for structured and semi-structured data processing.
+
+Dataset: Best for high-performance batch and stream processing with strong typing.
+
+In conclusion, understanding the differences between RDDs, DataFrames, and Datasets is crucial for optimizing data processing tasks in Apache Spark. Each abstraction offers unique advantages that can significantly impact the efficiency and performance of data workflows.
+
+----------------------------------------------------
+2. How does PySpark achieve parallel processing?
+Ans: Spark achieve parallelism by dividing data into partitons and executing one task per partition concurrently across multiple cores in a cluster.
+
+	Spark runs jobs in parallel using 4 main concepts
+	Cluster:
+		|--Driver
+		|--Executors
+		|--Cores
+		|--Partitions
+		
+	Driver program: PySpark code runs here and creates the SparkSession -> DAG -> Tasks
+					It builds execution plan and divides work, sends tasks to executors
+					
+	Executors: This runs on worker nodes, each executor has its memory, CPU cores
+				Executors do the real data processing	
+				Node1 -> Executor 1 (4 cores)
+				Node2 -> Executor 2 (4 cores)
+				
+	Partitions: It splits data into partitions 
+				Example:-> 1 TB file -> 1024 partitions = 1024 parallel tasks 
+				Each partition is processed independently
+				df=spark.read.csv("bigfile.csv")
+				print(df.rdd.getNumPartitions())
+				
+	Tasks: One partition per core; rule is 1 partition =1 task = 1 core
+			If 100 partition and 20 CPU cores
+			then 20 tasks run in parallel and 80 tasks wait
+			
+3. Cluster Configuration for handling 10gb file
+Ans: 10GB csv file which stored in HDFS/S3 
+	Assume we have 1 Driver node and 5 worker nodes
+	Each worker node has: 8 CPU cores and 32 GB RAM
+	
+	Total Cluster Resources:
+	Worker nodes: 4 x no.of CPU cores (8)= 32 cores
+	Memory per node: 32GB RAM
+	Total memory: 32GB x no.of worker nodes (4) = 128 GB
+	
+	Executor configuration:
+	Executors per node = 2
+	Cores per executor = 4
+	Memory per executor = 12 GB
+	
+	Executor 1 -> 4 cores + 12 GB
+	Executor 2 -> 4 cores + 12 GB
+	Total: 8 cores
+	
+	Total Executors = 8
+	cores per Executor = 4
+	Total cores = 32
+	Executor memory = 12 GB
+	Total executor memory = 96 GB
+	
+	How it works:
+	Total file size: 10GB
+	Default HDFS Block size: 128 MB
+	No. of blocks: 10GB = 10 x 1024 MB= 10240 MB
+					10240/128=80 blocks
+					
+	Now spark creates 80 input partitions ( each partition=128MB)
+	
+	Execution:  32tasks -> run in parallel
+				48tasks -> waiting
+				
+	10GB file -> 80 partitions -> 80 tasks -> 8 executors x 4 cores
+	
+	spark-submit command:
+	spark-submit --master yarn --deploy-mode cluster --num-executors 8 --executor-cores 4 --executor-memory 12G --driver-memory 8G \
+	--conf spark.sql.shuffle.partitions=80 job.py
+		
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+3. Explain lazy evaluation in PySpark with a real-world analogy?
+Ans: Real-world analogy: Pizza delivery app
+
+	Step1: You will add items to cart that means No food is cooked yet, because you might still change your order.
+	Step2: You can modify the cart again No cooking is started
+	Step3: You click place order -> Now Cooking Starts
+	
+	Exactly how spark works
+	Step1: It applies transformations 
+	Step2: It applies some more transformations for optimization
+	Step3: Now when we call the action then Spark executes job and output will be delivered
+	
+	df=spark.read.csv("data.csv")
+	df2=df.filter(df.age>30)
+	df3=df2.select("name", "salary")
+	df4=df3.groupBy("name").sum("salary")
+	
+	Till here spark has not executed anything yet, because all of these were transformations and its lazy. It only create logical plan, it builds DAG
+	
+	when df4.show() Executes it will boom -> Now spark starts execution.
+	
+	With Lazy evaluation: Spark can optimize read file once, reuse plan, combine filters.
+	
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+4. What is SparkContext and why is it important?
+Ans: SparkContext is the entry point that connects your spark applications to the spark cluster. It gives your program the power to use cluster resources.
+	Without SparkContext: No executors, No CPU cores, No memory, No parallel processing
+	
+	Behind scene:
+	When SparkContext starts it connects to cluster manager(YARN/ Kubernetes/ Standalone) and requests resources(CPU cores + memory) and laucnhes executors on worker nodes, manages Job scheduling, Task distribution, Fault tolerance.
+	
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+5. How do you handle large file processing in PySpark?
+Ans: When files are Gbs and Tbs, PySpark follows 6 core principles
+	principle 1: Never load full file into memory unless in python it loads entire file into ram, causes memory overflow.
+				 df=spark.read.csv("path-to-csv", header=True) 
+				 Spark read it in chunks (partitions)
+				 Nothing executes untill an action is called
+	principle 2: Spark Splits large files automatically
+				 Spark divides files into 128MB blocks by default, and hence each partition processed independently
+				 One partition = one task
+	principle 3: Parallel processing across cluster
+				 Example: 20 worker nodes and 8 core each -> 160 CPU cores so 160 partitions at same time
+	principle 4: Avoid memory issues
+				 df.write.parquet("output-path")
+				 df.show(20)
+	principle 5: Use efficient file formats such as Parquet / ORC instead of CSV / JSON
+	principle 6: Partition the output data
+				 df.write.partitionBy("year", "month").parquet("path")
+				 
+	Read large file -> Spark splits into partitions -> Transformations -> Shuffle only if required -> Parallel execution -> Write output
+
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+6. Whats the difference between actions and transformations?
+Ans: Transformations: An Operation that creates a new dataset from existing one by without executing anything imm	
+
+	 Actions: An operation that triggers execution and return a result to the driver or writes data.
+	 
+	 Feature     	Transformations   Actions
+	 Execution   	No				  Yes
+	 Lazy		 	Yes               No
+	 Returns     	New DF/RDD        Result
+	 DAG 		 	Yes       		  No
+	 Triggers Job	No				  Yes
+	 Examples		Filter, select    Count, show, display
+	 
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+7. How does spark handle data partitioning in distributed environments?
+Ans: Partitioning means splitting a large dataset into smaller chunks so they can be processed in parallel across machines.
+	> Input data partitioning : Spark splits input data based on storage block size. Default size of 128MB
+	> Partitioning during transformations : 
+	> Shuffle partitioning : After shuffle, spark creates new partition.
+	
+	Large file -> Split into partition -> Tasks created -> Tasks assigned to executor cores -> Parallel execution
+	
+	Spark handles data partitioning by splitting datasets into partitions that are processed in parallel across executor cores, enabling distributed and scalable data processing.
+	
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+8. Explain the concepts of fault tolerance in PySpark?
+Ans: Fault tolerance is spark's ability to automatically reciver from failures without loosing data or restarting the entire job.
+	> Failures can occur due to Node failure, Executor crash, Network issue, Disk failure, Out-of-memory error.
+	
+	How spark achieves Fault tolerance:
+	> Spark uses 4 main mechanisms:
+	1. RDD Lineage: Lineage is the history of transformations used to build an RDD.
+					If partition is lost: Spark recomputes only the lost partition, uses lineage, does not recomputes entire dataset.
+	2. DAG : DAG is the execution plan created from transformations.
+			It represents Operations, Dependencies, Execution order
+			Helps spark know how to recompute data, used for fault recovery, divides job into stages.
+	3. Task Re-execution : If Executor crashes or node goes down:-> spark will detect failures, reassign lost tasks, recompute missing partitions, continue execution
+	4. Checkpointing : Saving RDD/DF to reliable storage (HDFS/S3) 
+						rdd.checkpoint()
+						Lineage can become very long, memory-heavy, slow to recompute so checkpointing cuts lineage, stores actual data and speed up recovery
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+9. How do you broadcast variables in spark and when should you use them?
+Ans: A broadcast variables is read-only variable that is sent once to each executor, instead of being sent with every task.
+	> Without broadcast spark sends the same data with every task and causes network overhead, slow, memory waste.
+	
+	# Sample code for broadcast variable
+	lookup = {
+		"IN": "India",
+		"US": "United States",
+		"UK": "United Kingdom"
+	}
+	
+	broadcast_var=spark.sparkContext.broadcast(lookup)
+	
+	#We can access like below
+	df.withColumn("country_name", expr("lookup[country_code]"))
+	
+	Characteristics:
+	> read-only, cached on executors
+	> cannot be modified
+	> created on driver
+	> used inside transformations
+	> Stored in executor memory
+	> Shared across all tasks in that executor
+	
+	When to use:
+	> Lookup data is small
+	> used repeatedly across tasks
+	> Joining large dataset with small dataset
+	> Avoiding shuffle joins
+	> Improving performance
+	
+	spark automatically broadcast if:
+	spark.sql.autoBroadcastJoinThreshold=10MB
+	
+	
+-----------------------------------------------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------------------------------
+10. What are accumulators in PySpark, and how do they differ from broadcast variable?
+Ans: An accumulators is a shared variable used to collect information from executors back to the driver.
+	Executors -> Driver (Flow)
+	> Spark tasks run in parallel on executors, sometimes we need to count errors, track invalid records, count rows processed, collect metrics for monitoring. accumulators allow this safely and effiently.
+	
+	#old way
+	acc=spark.sparkContext.accumulator(0)
+	
+	#New way
+	acc=spark.sparkContext.longAccumulator("Error_Count")
+	
+	def process(row):
+		if row.isNull():
+			acc.add(1)
+		return row
+	
+	df.foreach(process)
+	print(acc.value)
+	
+	Supported Accumulator Types:
+	1. LongAccumulator
+	2. DoubleAccumulator
+	3. CollectionAcculuator
+	
+	Characteristics:
+	> Write-only from executors
+	> Read-only from driver
+	> Fault tolerant
+	> Updated only when action executes
+	> Used mainly for debugging and metrics
+	
+	Difference:
+	   Feature 					Accumulator   					Broadcast Variable
+	1. Data flow				Executors -> Driver             Driver -> Executors
+	2. Read/write				Write-only(executors)			Read-only (executors)
+	3. Created at				Driver							Driver
+	4. Used by					Executors 						Executors
+	5. Can executors read       No								Yes
+	6. Can executors modify		Add only						No
+	7. Typical use				Counters, metrics, logs         Lookup data
+	8. Data size 				Very small						Small to medium
+	9. Example					Error_Count						Country lookup table
+	
+	#Code to demonstrate both
+	lookup = {"A": 1, "B": 2}
+	broadcast_lookup = sc.broadcast(lookup)
+	
+	error_acc=sc.longAccumulator("error")
+	
+	def process(row):
+		if row not in broadcast_lookup.value:
+			error_acc.add(1)
+		return broadcast_lookup.value.get(row, 0)
+		
+	rdd.map(process).collect()
+	print(error_acc.value)
+	

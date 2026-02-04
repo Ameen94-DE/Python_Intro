@@ -1,0 +1,294 @@
+Project: Barclay's
+
+
+project: Fedility
+Interview Questions on Airflow: (client)
+1. How about airflow, have u worked on any project?
+2. When you use Hook vs Operator?
+3. To start the trigger, how does the airflow scheduler know when to pick the particular task or when to initaite DAG run?
+4. How does the scheduler know all the pre-processing has been done or other dependencies?
+5. Do we have to tell the scheduler that we'll have to wait till the dependencies are done, who will does that job?
+6. If you large Datasets betweek different task, how do you handle that? How would you approach that?
+7. Why the dags running at slow, how to handle this?
+8. How did the concurrency of tasks handle, if we have multiple task how it will handle?
+9. If we have to scale to run multiple tasks simultaneously, what would be the approach?
+10.In your organization were you using CeleryExecutors or KubernetesExecutor? if yes why?
+11. How can we scale with horizontal scalling ? upto what max and min we can achieve?
+12. If we have 5 executors, executor memory of 8gb each and we have 6 task , how does it work?
+13. Is there been any case where you had to restart sub-task and not to run entire task ?
+14. Have you been created Dynamically multiple Dags and move them into a running airflow?
+15. If there is any other way where we can see the logs/metrics apart from logs in the Airflow UI?
+16. How do you handle asyncronous like to create multiple tasks out of it, how to handle this in Python?
+17. What is Pandas and Numpy? Which is better and when to use and why?
+18. In pandas how do you handle concurrency? like if we have 1lakh records in the data by using df how can we handle?
+19. Techinically what do you think in your last 7 years of experience you have really solved it and how it was solved?
+ 
+SCB (client)
+1. Whats parsed logical plan and optimized logical plan?
+2. Spark architecture?
+3. Optimization you have used?
+4. Whats is serilization?
+5. How do you handle spark outofmemory issue in prod?
+6. Diffrence between coalesce and repartition?
+7. Difference b/w avro and parquet formats?
+8. What are all the files format you have handled?
+9. Whar are the different read and write modes we have?
+10. Explain Databricks architecture
+11. Whats the Delta lake modules?
+12. How do you submit spark jobs and what are all configuration you will do
+13. Explain the Spark Job-DAG-Stages-Task concept?
+
+------------------------------------------------------------------------------------------------
+Project: Synchrony Financial
+1. How do you read a hive table in spark? provide some different ways
+	df=spark.table("database_name.table_name")
+	df.show
+
+	df=spark.sql("""select id, sal from table db.table where date='2025-01-01'""")
+
+	df=spark.read.format("hive").table("database_name.table_name").show()
+
+2. If we have partition table and we need to read the table example date we have as partition date how will u read the table with that?
+	spark.sql("""select col_name from table where date=''" limit 5)
+
+	spark.table("database_name.table_name").filter("dt='2025-01-10'").show()
+	
+3. How to get the table path location using spark
+	spark.sql("DESCRIBE FORMATTED salesdb.orders").show(truncate=False)
+	
+	spark.sql("""DESCRIBE FORMATTED salesdb.orders PARTITION (dt='2025-01-01')""").show(truncate=False)
+	
+	spark.catalog.getTable("salesdb", "orders").location
+
+
+4. with df filter out the records from the table which is from jan 2026 (as we have partitions as date)
+	df=spark.table("sales_db.orders").filter(col("date")>"2026-01-31").show()
+	df=spark.table("sales_db.orders").filter(to_date(col("date"))>"2026-01-31").show()
+	
+5. How do you pass the arguments in spark submit job for table partition details, to run in the spark-submit job and check the count in spark
+
+	spark-submit --master yarn --deploy-mode cluster count_orders.py --table sales_db.orders --partition_date 2026-01-10
+	
+	--from count_orders.py file we need to call below ars--
+	parser=argparse.ArgumentParser()
+	parser.add_argument("--table", required=True, help="Table name")
+	parser.add_argument("--partition_date", required=True, help="Partition date")
+	
+	args=parser.parse_args()
+	table_name=args.table
+	dt=args.partition_date
+	
+	spark=SparkSession.builder.appName("PartitionCount").enableHiveSupport().getOrCreate()
+	
+	df=spark.table(db.table).filter(col("dt")==dt)
+	df.count()
+	spark.stop()
+	
+	
+
+6. what are the other ways of reading parquet, avro files from hive in spark?
+spark.read.parquet("/user/hive/warehouse/emp.db/emp")
+spark.read.orc("/user/hive/warehouse/emp.db/emp")
+
+7. use the below transactions table, come up with a sql query to get the latest balance, 
+transaction for each acc num.
+ 
+acc num    	transaction time            balance
+123    		2019-02-01 8:00             1000
+123    		2019-02-02 9:00             2000
+123    		2019-02-03 6:00             3000
+123    		2019-02-04 5:00             4000
+789    		2019-02-01 8:00             1000
+789    		2019-02-02 7:00             500
+ 
+Expected output:->
+
+acc num      balance
+123    	        4000
+789    	      	500
+
+select acc_num, balance
+from (
+select acc_num, balance, row_number() over (partition by acc_num order by transaction_time desc) as rn
+from transaction) t
+where rn=1;
+
+8. If we have file and you need to check the count or find the name'ahamed' in that file, how will you do it using linux command?
+	wc -l data.txt
+	
+	grep "Ahmed" data.txt
+	grep -c "Ahmed" data.txt
+
+
+------------------------------------------------------------------------------------------------------------------------------------------
+2. When you use Hook vs Operator?
+Hooks Handle connections to external systems, while operators define executable tasks in DAG. Operators often uses Hooks internally.
+A Hook is used to connect to an external system and perform low-level operations
+	* Manages authentication & connection
+	* Talks directly to DB, API's, Cloudservices
+	* Not scheduled by itself
+	* Ex: PostgresHook, S3Hook, DatabricksHook, HttpHook
+	
+Operator is defines what work airflow executes as a task in a DAG. 
+	* Represent one task in  DAG
+	* Has retries, SLA, Dependencies.
+	* Can use Hooks internally.
+	* Executed by scheduler & executor
+	* PythonOperator, SparkSubmitOperator, DatabricksSubmitRunOperator, BashOperator, SqlExecutorQueryOperator
+	
+Key Difference:
+                   Hook                Operator
+Purpose    - Connect to system			Execute task
+Scheduling - No                         Yes
+Retries    - No							Yes
+Dag Node   - No          				Yes 
+Uses connection- Yes					Yes
+Uses hook  -	No						Yes
+
+
+When to use:
+a. Use a Hook when:
+	> you need custom logic
+	> You're writing a custom operator
+	> You want to reuse connection logic
+	> You need to interact with a system outside DAG context
+	
+b. Use an Operator when:
+	> You want to schedule & monitor work
+	> you need retries, SLA, Logging
+	> You want Airflow to Orchestrate execution
+	
+------------------------------------------------------------------------------------------------------------------------------------------
+3. To start the trigger, how does the airflow scheduler know when to pick the particular task or when to initaite DAG run?
+Ans: The Airflow scheduler continuously parses DAF files and checks wheather the current time matches the DAG's schedule interval and start date. when the Dag's conditions are met, it creates the DAG run and schedule task instances whose dependencies are satisfied.
+
+Scheduler triggers the DAG runs based on time, schedule interval, and Dag config.
+	a. Scheduler continuously scans DAG files, Scheduler parses all Dag files every few secs.
+	b. Scheduler checks time conditions like start_date, schedule_interval, cathup
+	c. Scheduler creates a DAG run -> This is the Trigger point
+	d. Task instances are created
+	e. Scheduler decides which task to run
+	f. Executor picks the task
+	g. Worker executes the task
+	
+------------------------------------------------------------------------------------------------------------------------------------------
+4. How does the scheduler know all the pre-processing has been done or other dependencies?
+Ans: There is no external "queue" that tells airflow dependencies are done. Airflow decides this by reading task states from its metadata databases
+
+	a. Every task has a Task Instance -> which gives its state like Scheduled, Running, Success, Failed, Retry
+	b. Dependencies are defined in the DAG code -> a() >> b() >> c()
+	c. Scheduler continously checks task states
+	d. Core rule -> Task is eligible to run only if all its upstreams tasks are in Success state
+	e. When dependencies are satisfied
+
+------------------------------------------------------------------------------------------------------------------------------------------
+5. Do we have to tell the scheduler that we'll have to wait till the dependencies are done, who will does that job?
+Ans: Dependencies are defined in the DAG itself. The Airflow scheduler continously evaluates task states from metadata DB, schedules a task only when all its upstreams dependencies are successfull.
+------------------------------------------------------------------------------------------------------------------------------------------
+6. If you large Datasets betweek different task, how do you handle that? How would you approach that?
+Ans: Airflow should never pass large datasets between tasks, instead each task writes a data to durable storage like S3 or Delta Lake and downstream tasks read from there. Airflow	only passes metadata or reference data like pass file path/ table name via XCOM.
+
+------------------------------------------------------------------------------------------------------------------------------------------
+7. Why the dags running at slow, how to handle this?
+
+
+------------------------------------------------------------------------------------------------------------------------------------------
+8. How did the concurrency of tasks handle, if we have multiple task how it will handle?
+Ans: Airflow handles task concurrency using DAG-level limits, task level limts, pools, and executors capacity, all enforced by the scheduler.
+
+	a. Airflow scheduler decides when a task can start, wheather it can in parallel, where it should run on which worker
+	b. Airflow controls concurrency at 4 Levels-> 
+		DAG Level concurrency i.e, max_active_tasks=5 
+		DAG Run concurrency i.e, max_active_runs=1
+		Task-level concurrency i.e, task_concurrency=2
+		Pool-based concurrency 
+------------------------------------------------------------------------------------------------------------------------------------------
+9. If we have to scale to run multiple tasks simultaneously, what would be the approach?
+Ans: Kubernetes using Airflow KubernetesExecutor or KubernetesPodOperator, allowing each task to run in its own pod and scale horizontally.
+
+
+--------------------------------------------------------------------------------------------------------------------
+
+Project: SOCIETE GENERALE
+
+1. How the spark submit commands work , write the commands
+		spark-submit \
+		--master yarn \
+		--deploy-mode cluster \
+		--driver-moemory 4g \
+		--executor-memory 8g \
+		--executors-cores 4 \
+		--num-executors 10 \
+		app.py
+		
+	Spark-submit -> Creates Spark Driver -> contacts Cluster Manager(yarn) -> requests resources -> Executors launched -> Task distributed
+
+
+2. What is yarn here and how the deploy mode is works cluster vs client?
+	YARN: Yet Another Resource Negotiator
+	Its a Hadoop cluster resource manager. it decides -> How much memory, how many CPU's, Which node gets resources
+	
+	Yarn components:->
+		ResourceManager (master)
+		NodeManager (worker)
+		ApplicationMaster
+	
+	Client mode: -> Driver runs on client Machine where you are running spark-submit jobs, Executors run on cluster
+	Cluster mode: -> Driver runs inside cluster and Executors run on cluster
+	
+		
+3. If we are passing the packages or maven , how it will work?
+	spark-submit -> Downloads jar from maven -> Distributes to all executors -> load in classpath
+	
+4. how the packages will work which we are processing the pyspark jobs and python files?
+	using --py-files
+	spark-submit \
+		--master yarn \
+		
+		--py-files utils.zip, common.py \
+		main.py
+		
+5. How the master nodes and worker node work and how its iniated and who is controlling this?
+	Depends on the cluster manager, 
+	Masternode: ResourceManager and namenode
+	Worker nodes: NodeManager and DataNode
+	
+	
+6. Suppose if we have 20 nodes and we are running spark submit job , how this will decided like which node will be master or worker?
+	cluster setup decide this, for 20 machines -1-> ResourceManager(master) & 19-> NodeManager(workers)
+	
+7. Whats the DAGs, Jobs, Stages, Task?
+	Dag: read -> filter -> groupBy -> sum
+	Job: df.show , df,count #if actions called
+	Stage: Stage1: no shuffle after reading file ; Stage2: If we have joins shuffle(wide transformations any)
+	task: smalles unit of execution ; like 1 partition=1 task
+	
+	Flow: Action -> Jobs -> Stages -> Tasks
+	
+8. Explain how the task will works?
+	Driver creates tasks and it sent to executors , each task process one partition - 100 partitions: 100tasks run in parallel
+	
+
+9. What are the shared variables we have in spark?
+	Two shared variables: a) Broadcast variables b) Accumulators
+	Broadcast variables will read only data to all executors efficiently
+	Accululators used for counters, logging, debugging
+	like: error_count=sc.accumulator(0)
+	
+	def process(row):
+		if row in none:
+			error_count.add(1)
+	rdd.foreach(process)
+	
+	
+10. how the broadcast will work?
+	
+11. what are the accumulators? how it will works?
+12. Have you worked on object oriented programming code development or script level development for pyspark jobs?
+13. How the spark going to work?
+14. difference between spark context and spark session
+	spark context - Old, low-level, RDD-only
+	SparkSession - New, unified, RDD+SQL
+	
+15. Difference between rdd and dataframes? Is rdd used for optimization technique, or do we optimize using rdd? 
+16. if we are using df for optimizataion, how it will works? who is doing what in optimizataion process?

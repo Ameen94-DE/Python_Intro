@@ -1,0 +1,81 @@
+Intoduction To Functions:
+
+A Function is a block of code that performs a specific task. Function helps in organizing code, reusing code & improve readibility.
+
+def func_name(parameters):
+  """Doc string"""
+  return expression
+
+#Even or Odd
+def even_or_add(num):
+  """This is function finds even or add"""
+  if num%2===0:
+    print("The number is Even")
+  else:
+    print("The number is Odd")
+
+num=24
+even_or_add(num)
+
+#Functions with multiple parameters:
+def add(a,b):
+  c=a+b
+  return c
+
+result=add(2,4)
+print(result)
+
+#Default parameters
+def greet(name):
+  print(f"Hello {name}")
+greet("Ameen")
+
+---> output is -> Hello Ameen
+
+def greet(name="Guest"):
+  print(f"Hello {name}")
+greet()
+
+---> output is -> Hello Guest
+
+#Variable length Args (Positional & Keywords Args)
+def print_numbers(*ameen):
+  for number in ameen:
+    print(number)
+
+#Positional Arguments
+def func_name(*Args):
+  return
+
+print_numbers(1,2,3,4,5,6,7,8,9, "ameen")
+
+Note: *ameen is referred to Positional Args
+
+#Keywords Arguments
+def func_name(*Kwargs):
+  return
+
+def print_details(**ameen):
+  for k, v in kwargs.items():
+    print(f"{key}:{value}")
+
+print_details(name="ameen", age="32", country="India")
+
+|
+------> Output: name: ameen
+                age : 32
+                country: India
+
+
+#Both Positional and Keyword Args:
+def print_details(*Args, **kwargs):
+  for val in args:
+    print(f"positinal argument:{val}")
+
+  for kwy, value in kwargs.items():
+    print(f"{key}:{value}")
+print_details(1,2,3,name="ameen", age=32, country="India")
+
+
+
+
